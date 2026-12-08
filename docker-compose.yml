@@ -1,0 +1,33 @@
+# Local RCA agent.
+#
+#   cp .env.example .env            # LLM keys + Dynatrace environment
+#   docker network create aiops     # once; shared with the knowledge-graph and self-healing stacks
+#   docker compose up --build
+#
+# Health: http://localhost:8010/health   Dynatrace webhook: POST http://localhost:8010/webhook/dynatrace
+#
+# It talks to the other two stacks through the `aiops` network, by service name:
+#   knowledge graph  http://graph-api:8000  (MCP derived: http://graph-mcp:8081/mcp)
+#   self-healing     http://selfheal:8080/webhook
+# Both are optional: without them the diagnosis runs on Dynatrace data alone.
+
+name: aiops-rca-agent
+
+services:
+  rca:
+    image: aiops-rca-agent:local
+    build: .
+    env_file: .env
+    environment:
+      GRAPH_API_URL: ${GRAPH_API_URL:-http://graph-api:8000}
+      SELFHEALING_WEBHOOK_URL: ${SELFHEALING_WEBHOOK_URL:-http://selfheal:8080/webhook}
+      DRY_RUN: ${DRY_RUN:-true}
+    ports:
+      - "8010:8000"
+    restart: unless-stopped
+    networks: [default, aiops]
+
+networks:
+  aiops:
+    name: aiops
+    external: true

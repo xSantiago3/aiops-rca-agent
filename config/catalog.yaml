@@ -1,0 +1,30 @@
+# Catálogo / dicionário de dados — fonte da verdade das tabelas/colunas que o RAG de seleção
+# e o text-to-SQL enxergam. PLACEHOLDER: substituir pelas tabelas da sua base.
+# 'searchable: true' => a tabela entra no índice RAG de seleção de tabelas.
+# 'pii: true'        => coluna mascarada antes de ir ao LLM.
+
+tables:
+  - datasource: app_core
+    schema: propostas
+    name: PROPOSTA
+    description: "Cabeçalho da proposta/contrato: estado, datas e cliente."
+    searchable: true
+    columns:
+      - {name: id_proposta, type: int,     key: true, pii: false, description: "Identificador único da proposta"}
+      - {name: numero,      type: varchar,            pii: false, description: "Número da proposta/contrato exibido ao cliente"}
+      - {name: status,      type: varchar,            pii: false, description: "Estado atual da proposta (ex.: EM_ANALISE, APROVADA, RECUSADA)"}
+      - {name: cpf_cliente, type: varchar,            pii: true,  description: "CPF do cliente"}
+      - {name: criado_em,   type: datetime,           pii: false, description: "Data/hora de criação"}
+      - {name: atualizado_em, type: datetime,         pii: false, description: "Data/hora da última atualização"}
+
+  - datasource: app_core
+    schema: propostas
+    name: PROPOSTA_EVENTO
+    description: "Histórico de eventos/transições de estado de uma proposta."
+    searchable: true
+    columns:
+      - {name: id_evento,   type: int,     key: true, pii: false, description: "Identificador do evento"}
+      - {name: id_proposta, type: int,                pii: false, description: "FK para PROPOSTA"}
+      - {name: tipo,        type: varchar,            pii: false, description: "Tipo do evento"}
+      - {name: detalhe,     type: varchar,            pii: false, description: "Detalhe/mensagem do evento"}
+      - {name: ocorrido_em, type: datetime,           pii: false, description: "Quando o evento ocorreu"}

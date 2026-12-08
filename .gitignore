@@ -1,0 +1,40 @@
+# Secrets: never commit
+.env
+.env.*
+*.env
+!.env.example
+!*.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Local runtime state and logs
+.state/
+*.log
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Eval: snapshots and reports may contain real incident data
+eval/datasets/*.local.*
+eval/snapshots/
+eval/reports/
+
+# Generated API docs
+docs/api/
+
+# Local Adaptive Card previews
+card_*.json

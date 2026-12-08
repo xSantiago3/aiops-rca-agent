@@ -1,0 +1,25 @@
+# Servidores MCP (ServiceNow, Dynatrace, ...). Segredos (URL/token) ficam no .env,
+# referenciados por nome de variável. Os NOMES das tools são mapeados aqui —
+# rode `python -m rca_agent.healthcheck` para DESCOBRIR os nomes reais e ajustar abaixo.
+
+servers:
+  servicenow:
+    transport: http               # http | sse | stdio  (como seu MCP server é exposto)
+    url_env: SERVICENOW_MCP_URL    # variável do .env com a URL do MCP server
+    token_env: SERVICENOW_AUTH_TOKEN  # variável do .env com o token (opcional)
+    command: ""                    # (só transport=stdio) comando a executar
+    args: []                       # (só transport=stdio) argumentos
+    tools:                         # nome_lógico -> nome_REAL da tool no seu MCP (ajuste!)
+      get_incident: servicenow_get_incident
+      add_work_note: servicenow_add_work_note
+      search_incidents: servicenow_search_incidents
+
+  dynatrace:
+    transport: http
+    url_env: DYNATRACE_MCP_URL
+    token_env: DYNATRACE_API_TOKEN
+    command: ""
+    args: []
+    tools:
+      get_problems: dynatrace_get_problems
+      query_logs: dynatrace_query_logs

@@ -1,0 +1,28 @@
+# RAG / vector store. Cobre explicitamente "é embedado ou não, e qual é o campo vetorial".
+# O MODELO de embeddings agora fica em config/llm.yaml (provider-agnostic).
+# Trocar backend ou modo de embedding = editar aqui, sem mexer no código.
+
+vector_store:
+  backend: azure_ai_search                            # azure_ai_search | pgvector
+
+indexes:
+  # RAG de seleção de tabelas (gerado a partir de config/catalog.yaml)
+  - name: tables_catalog
+    source: catalog
+    embedded_mode: compute_at_ingest                  # embeda no momento da ingestão
+    text_fields: [table_description, column_descriptions]
+    vector_field: content_vector
+
+  # RAG de INCs históricos resolvidos (fonte: ServiceNow)
+  - name: historical_incidents
+    source: servicenow_resolved
+    embedded_mode: compute_at_ingest
+    text_fields: [short_description, description, resolution_notes]
+    vector_field: content_vector
+
+  # Exemplo de fonte JÁ embedada no banco (não reembeda; usa o vetor existente)
+  # - name: kb_articles
+  #   source: app_core.kb.ARTICLE
+  #   embedded_mode: precomputed
+  #   precomputed_vector_column: embedding
+  #   vector_field: embedding

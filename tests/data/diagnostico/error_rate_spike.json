@@ -1,0 +1,27 @@
+{
+  "_nota": "Golden de referência (sanitizado) p/ ERROR: drilldown correlacionando falhas a deploy. SEM ações/evidências, SEM auto-delegação. Gate deve PASSAR.",
+  "problem": {
+    "display_id": "P-EXEMPLO02",
+    "event.name": "Failure rate increase",
+    "event.category": "ERROR",
+    "event.status": "OPEN"
+  },
+  "context": {
+    "service_health": {
+      "failures": {"min": 0, "max": 247, "avg": 120, "last": 200, "points": 18},
+      "requests": {"min": 1000, "max": 5000, "avg": 3000, "last": 4000, "points": 18}
+    },
+    "changes": [{"event.type": "CUSTOM_DEPLOYMENT", "title": "deploy pagamentos 10:12"}]
+  },
+  "diagnosis": {
+    "hypothesis": "Falhas subiram de 0 para 247/intervalo logo após o deploy das 10:12, indicando regressão introduzida pela mudança.",
+    "confidence": 0.72,
+    "drilldown": [
+      {"camada": "Sintoma", "detalhe": "failures do serviço saltaram de 0 para 247 por intervalo, com throughput estável (~5.000 req)."},
+      {"camada": "Correlação", "detalhe": "o salto coincide temporalmente com o deploy CUSTOM_DEPLOYMENT das 10:12 na janela do incidente."},
+      {"camada": "Mecanismo", "detalhe": "o aumento de erro sem mudança de volume aponta para regressão de comportamento introduzida pela nova versão."},
+      {"camada": "Causa raiz", "detalhe": "regressão introduzida pelo deploy das 10:12 no serviço de pagamentos."}
+    ],
+    "metrics": {"Falhas (pico/intervalo)": "247"}
+  }
+}

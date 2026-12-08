@@ -1,0 +1,27 @@
+{
+  "title": "__CLIENT__ - Enviar diagnostico por email",
+  "description": "Outbound on-demand: o agente dispara via API (run) passando params.subject/body. Acao nativa dynatrace.email:send-email (sem connection de tenant). Os placeholders __X__ devem ser substituidos antes de importar o workflow.",
+  "isPrivate": false,
+  "triggerType": "Manual",
+  "schemaVersion": 4,
+  "trigger": {},
+  "type": "SIMPLE",
+  "input": {},
+  "hourlyExecutionLimit": 1000,
+  "guide": null,
+  "tasks": {
+    "send_email": {
+      "name": "send_email",
+      "input": {
+        "cc": [],
+        "to": ["__EMAIL_TO__"],
+        "bcc": [],
+        "content": "{{ execution().params.body }}",
+        "subject": "[Dynatrace] {{ execution().params.subject }}"
+      },
+      "action": "dynatrace.email:send-email",
+      "position": { "x": 0, "y": 1 },
+      "predecessors": []
+    }
+  }
+}

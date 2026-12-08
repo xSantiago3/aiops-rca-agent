@@ -1,0 +1,59 @@
+{
+  "title": "__CLIENT__ - Call RCA Agent",
+  "description": "Inbound: Davis Problem -> POST no webhook do agente. Campos gerenciados pelo servidor (id/owner/version/...) foram removidos; os placeholders __X__ devem ser substituidos antes de importar o workflow.",
+  "isPrivate": false,
+  "triggerType": "Event",
+  "schemaVersion": 4,
+  "trigger": {
+    "eventTrigger": {
+      "isActive": true,
+      "filterQuery": "event.kind == \"DAVIS_PROBLEM\" AND event.status == \"ACTIVE\" AND matchesValue(event.status_transition, {\"CREATED\", \"UPDATED\", \"REOPENED\"}) AND dt.analysis.ready == true AND (matchesValue(event.category, {\"MONITORING_UNAVAILABLE\", \"AVAILABILITY\", \"ERROR\", \"SLOWDOWN\", \"RESOURCE_CONTENTION\", \"CUSTOM_ALERT\"}))",
+      "uniqueExpression": "{{ event()[\"event.id\"] }}-{{ \"open\" if event()[\"event.status\"] == \"ACTIVE\" else \"resolved\" }}-{{ event()[\"dt.davis.last_reopen_timestamp\"] }}",
+      "triggerConfiguration": {
+        "type": "davis-problem",
+        "value": {
+          "triggerOn": "open",
+          "categories": {
+            "error": true,
+            "custom": true,
+            "resource": true,
+            "slowdown": true,
+            "availability": true,
+            "monitoringUnavailable": true
+          },
+          "entityTags": {},
+          "customFilter": "",
+          "analysisReady": true,
+          "onProblemClose": false,
+          "severityThreshold": null,
+          "triggerOnUpdateFields": [],
+          "entityTagsMatch": null,
+          "problemOpenDuration": null
+        }
+      }
+    }
+  },
+  "type": "SIMPLE",
+  "input": {},
+  "hourlyExecutionLimit": 1000,
+  "guide": null,
+  "tasks": {
+    "call_agent_endpoint": {
+      "name": "call_agent_endpoint",
+      "input": {
+        "url": "__WEBHOOK_URL__",
+        "method": "POST",
+        "headers": {
+          "Content-Type": "application/json",
+          "__WEBHOOK_HEADER__": "__DT_WEBHOOK_TOKEN__"
+        },
+        "payload": "{{ event() }}",
+        "failOnResponseCodes": "400-599"
+      },
+      "action": "dynatrace.automations:http-function",
+      "position": { "x": 0, "y": 1 },
+      "description": "Issue an HTTP request to any API.",
+      "predecessors": []
+    }
+  }
+}

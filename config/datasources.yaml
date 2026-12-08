@@ -1,0 +1,11 @@
+# Fontes de dados (bancos). Segredos NÃO ficam aqui — referenciados por nome de env (dsn_env).
+# Trocar de base/projeto = editar este arquivo + .env, sem mexer no código.
+
+datasources:
+  - name: app_core          # nome lógico usado no catalog.yaml e nas skills
+    type: sqlserver             # postgres | sqlserver | oracle | mysql
+    dsn_env: DB_DSN     # variável do .env que contém a DSN completa (usuário/senha/host)
+    read_only: true             # trava de segurança: só leitura
+    allowed_schemas: [dbo, propostas]
+    row_limit: 1000             # LIMIT/TOP máximo aplicado a toda query
+    timeout_s: 15               # timeout de execução

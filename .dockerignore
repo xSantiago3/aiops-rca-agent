@@ -1,0 +1,24 @@
+# Segredos e lixo local — NUNCA entram na imagem
+.env
+.env.*
+!.env.example
+.git
+.gitignore
+.venv
+venv
+__pycache__
+*.pyc
+.pytest_cache
+.ruff_cache
+.mypy_cache
+
+# Estado/saída de runtime local
+.state
+card_teste.json
+
+# Ferramentas/artefatos que a API não precisa
+.claude
+tests
+eval
+scripts
+*.md

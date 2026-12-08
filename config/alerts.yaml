@@ -1,0 +1,90 @@
+# Dynatrace -> diagnóstico -> entrega (Teams/arquivo/e-mail). Config MULTI-ALVO (plug-and-play).
+# Segredos (URLs/tokens/webhooks) NÃO ficam aqui — só o nome da variável do .env.
+# Adicionar outro Dynatrace ou outro Teams = novo item nas listas + a variável no .env. Sem código.
+
+dynatrace_sources:                 # ambiente Dynatrace (o cliente lê estas vars via config.py:Settings)
+  - name: prod-cluster
+    env_url_env: DYNATRACE_ENV_URL  # variável do .env com a URL do tenant
+    token_env: DYNATRACE_API_TOKEN  # variável do .env com o token (client secret dt0s02...)
+
+teams_targets:                     # 1+ canais/grupos do Teams
+  - name: sre-geral
+    webhook_env: TEAMS_SRE_URL      # variável do .env com a URL do webhook (Workflows)
+
+routing:                           # para qual Teams vai cada alerta (primeiro match vence)
+  - match: {}                       # {} = default: casa com tudo
+    to: sre-geral
+
+intake:
+  enable_push: true                 # recebe Problem Notification do Dynatrace (webhook)
+  enable_polling: true              # consulta a API de problems periodicamente
+  poll_interval_s: 120              # intervalo do polling
+
+filters:                            # vazio = todos
+  severities: []                    # ex.: [AVAILABILITY, ERROR, PERFORMANCE]
+  statuses: [OPEN]                  # (não aplicado) — o Davis usa ACTIVE/CLOSED
+  management_zones: []              # ex.: [Pagamentos]
+  skip_statuses: [CLOSED, RESOLVED] # NUNCA entregar estes status (rede de segurança p/ latência)
+  # Só acorda alguém quando a RÉGUA diz ACIONÁVEL (CRITICO ou ERRO): é uma fração pequena dos
+  # problems que o Dynatrace abre. Filtrar só em CRITICO quase zeraria a entrega — desligaria o
+  # canal, não reduziria ruído. Régua que não avaliou (sem métrica) ENTREGA: incidente de verdade
+  # também cai ali.
+  somente_acionavel: true
+  # FinOps: o LLM só roda no que vai ser entregue. A régua é calculada ANTES dele e não usa nada
+  # do texto do LLM; sem isto, perto de metade dos diagnósticos (INFO/ATENÇÃO não entregáveis)
+  # pagava o LLM para o texto ir para o lixo. `false` volta a diagnosticar tudo pelo LLM.
+  llm_so_no_entregavel: true
+
+dedupe:
+  backend: sqlite                   # sqlite | memory (prod: azure_table/blob)
+  path: .state/dedupe.db            # caminho do store local (efêmero no pod — zera em restart)
+  reprocess_on_state_change: false  # não reenviar quando o problem muda de estado
+  daily_limit: 3                    # máx. de alertas por (serviço + tipo de erro) por dia; acima disso, silencia
+
+depth:                              # profundidade da investigação no Dynatrace (coleta paralela)
+  fetch_logs: true                  # logs de ERRO da janela do incidente (ESCOPADOS por namespace/entidade)
+  fetch_traces: true                # spans/traces das entidades afetadas
+  fetch_infra: true                 # saúde: golden signals do serviço (falhas/latência/req) ou CPU-mem do host
+  fetch_changes: true               # eventos de deploy/mudança na janela (best-effort)
+  fetch_traces_detail: true         # requisições que FALHARAM (trace.id/endpoint/status/downstream) — Passo 5
+  fetch_exceptions: true            # assinatura de exception agregada + stacktrace (code.call_stack) — Passos 3-4
+  fetch_baseline: true              # comparativo dos últimos N dias por serviço (pico novo vs. crônico) — Passo 7
+  baseline_days: 7                  # janela do baseline (dias)
+  recurrence_days: 30               # janela p/ o VOLUME DE RECORRÊNCIA (quantas vezes o alerta já abriu)
+  max_traces: 8                     # limite de requisições falhas coletadas (failing_requests)
+  max_spans: 50                     # limite por coleta (logs/eventos/spans)
+  window_padding_min: 15            # minutos antes/depois da janela do problem
+  window_max_hours: 3               # teto da janela p/ problems FECHADOS (evita varredura enorme)
+  lookback_days: 7                  # janela do get_problem (era 30d fixo; menor = busca mais rápida)
+  context_char_budget: 32000        # tamanho máx. do contexto (JSON) enviado ao LLM
+  escalate_on_low_confidence: true  # investigação escalonada (tool-use dirigido) quando o 1o passe é fraco
+  escalate_confidence_threshold: 0.5  # abaixo disso (ou sinais-chave vazios) dispara a rodada extra
+  escalate_max_tool_calls: 5        # teto GLOBAL de tool-calls no escalonamento (somado entre as rodadas)
+  escalate_max_rounds: 2            # máx. de rodadas de escalonamento (bounded: early-stop se não melhora)
+  deploy_window_hours: 168          # deploy: quão atrás buscar o ÚLTIMO deploy DO SERVIÇO afetado (7d; era 48h e zerava)
+  deploy_proximity_hours: 2.0       # correlação de deploy: se subiu ATÉ N h antes do problem, marca ⚠️ (sinal causal)
+
+teams:
+  backend: file                     # file | webhook | email | dynatrace_workflow
+                                    # file = grava o card em outbox_dir (sem depender de nada externo)
+                                    # webhook = posta no Teams (URL em teams_targets[].webhook_env)
+                                    # email = SMTP (bloco `email` abaixo)
+                                    # dynatrace_workflow = o Dynatrace envia o e-mail (workflow com nó
+                                    #   send-email, id em DT_EMAIL_WORKFLOW_ID), sem SMTP; um fluxo do
+                                    #   Power Automate lê o corpo e posta no Teams
+  outbox_dir: .state/teams_outbox   # pasta de saída (backend=file)
+  language: pt-BR                   # idioma da mensagem
+  card_style: full                  # full | compact
+  tz_offset_hours: -3               # fuso p/ exibir horários (Dynatrace=UTC; São Paulo/BRT=-3)
+
+# Entrega por e-mail (backend=email). Segredos (usuário/senha) ficam no .env.
+email:
+  host: ""                          # PREENCHER: servidor SMTP (ex.: smtp.office365.com ou relay interno)
+  port: 587                         # 587=STARTTLS | 465=SSL | 25=relay interno
+  starttls: true
+  use_ssl: false                    # true para porta 465
+  from_addr: ""                     # PREENCHER: remetente
+  to: []                            # PREENCHER: destinatários (pode incluir o e-mail do canal do Teams)
+  subject_prefix: "[Dynatrace]"
+  username_env: SMTP_USERNAME       # var do .env (deixe vazio se o relay não exigir auth)
+  password_env: SMTP_PASSWORD

@@ -1,0 +1,22 @@
+{
+  "_nota": "Golden do FALLBACK HEURÍSTICO honesto (LLM indisponível): drilldown montado dos dados coletados; NÃO manda 'olhar no Dynatrace'. Gate deve PASSAR (aviso heuristic_fallback é esperado, não é erro).",
+  "problem": {
+    "display_id": "P-EXEMPLO03",
+    "event.name": "CPU saturation",
+    "event.category": "RESOURCE_CONTENTION",
+    "event.status": "OPEN"
+  },
+  "context": {
+    "host_health": {"cpu": {"min": 40, "max": 98, "avg": 80, "last": 95, "points": 18}}
+  },
+  "diagnosis": {
+    "hypothesis": "CPU saturation — categoria RESOURCE_CONTENTION [diagnóstico automático degradado]",
+    "confidence": 0.6,
+    "drilldown": [
+      {"camada": "Sintoma", "detalhe": "CPU saturation (categoria RESOURCE_CONTENTION, status OPEN)."},
+      {"camada": "Infra (host)", "detalhe": "CPU do host atingiu máx 98% na janela do incidente."},
+      {"camada": "Causa raiz", "detalhe": "análise detalhada indisponível (diagnóstico automático degradado: modelo de linguagem fora); cadeia acima montada a partir dos dados já coletados do Dynatrace."}
+    ],
+    "metrics": {"CPU (máx)": "98%"}
+  }
+}

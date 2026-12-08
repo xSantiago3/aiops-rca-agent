@@ -1,0 +1,56 @@
+# LLM configurável — provider e modelo de CHAT e de EMBEDDINGS.
+# Trocar de provider/modelo = editar aqui + preencher a chave no .env. Sem mexer no código.
+#
+# providers de chat suportados: openai | azure_openai | anthropic | google_vertexai |
+#   google_genai | bedrock | bedrock_converse | cohere | mistralai | ollama | groq | ...
+# providers de embedding: openai | azure_openai | google_vertexai | bedrock | cohere | ...
+
+chat:
+  provider: azure_openai        # <-- troque aqui para mudar de nuvem/provider (LLM PRIMÁRIO)
+  # NOME DO DEPLOYMENT (placeholder). Um deployment que não existe devolve 404
+  # DeploymentNotFound no primario E na reserva -- o agente cai na heuristica e entrega o
+  # card com "degradado (LLM indisponivel)", sem outro aviso.
+  # Por AMBIENTE, prefira a variavel LLM_MODEL, que vence este valor (config.py).
+  model: gpt-5.6
+  temperature: 1                # GPT-5.x (raciocínio) só aceita 1; determinismo vem do próprio modelo
+  # ENDPOINT: no Azure use AZURE_OPENAI_ENDPOINT no .env. GPT-5.x exige OPENAI_API_VERSION
+  # >= 2025-04-01-preview no .env (a 2024-10-21 dá 404 no deployment).
+  # base_url_env: LLM_BASE_URL  # p/ provider=openai com gateway/proxy
+  params:                       # kwargs do provider (modelo de raciocínio)
+    reasoning_effort: low       # low = mais rápido (síntese fundamentada nos dados); suba p/ medium se precisar
+    max_completion_tokens: 16000 # ALTO de propósito: GPT-5.x gasta parte disto em "reasoning"; se faltar,
+                                # o finish=length e a saída vem VAZIA. Não afeta latência (para no 'stop').
+    response_format:            # força JSON válido (evita erro de parse) — o prompt pede JSON
+      type: json_object
+
+# LLM RESERVA (FAILOVER) — ATIVO. Se o primário falhar (cota/indisponível/erro/parse),
+# o sistema tenta este automaticamente; se este também falhar, cai na heurística.
+# É ISTO que responde "2 LLMs no .env": as chaves de AMBOS ficam no .env; providers não
+# referenciados aqui ficam ociosos, sem conflito.
+chat_fallback:
+  provider: azure_openai        # reserva no mesmo Azure (2º deployment do recurso)
+  # Reserva no MESMO deployment quando o gateway so tem um. Ainda serve -- o failover pega
+  # erro TRANSITORIO (429/500), nao so deployment indisponivel. Sobrescreva com LLM_MODEL_FALLBACK.
+  model: gpt-5.6
+  temperature: 1                # GPT-5.x (raciocínio) só aceita temperature 1
+  params:                       # mesmos kwargs do primário (raciocínio + JSON forçado)
+    reasoning_effort: low
+    max_completion_tokens: 16000
+    response_format:
+      type: json_object
+
+embedding:
+  provider: azure_openai
+  model: text-embedding-3-large # para azure_openai, é o NOME DO DEPLOYMENT
+  dimensions: 3072              # se o modelo permitir reduzir (opcional; remova se não aplicável)
+  params: {}
+
+# --- Exemplos (descomente o bloco desejado e comente o de cima) ---
+# chat:  {provider: openai,          model: gpt-4o}                 # OPENAI_API_KEY no .env
+# chat:  {provider: anthropic,       model: claude-opus-4-8}        # ANTHROPIC_API_KEY no .env
+# chat:  {provider: google_vertexai, model: gemini-1.5-pro}         # GOOGLE_APPLICATION_CREDENTIALS no .env
+# chat:  {provider: google_genai,    model: gemini-1.5-pro}         # GOOGLE_API_KEY no .env
+# chat:  {provider: bedrock_converse, model: anthropic.claude-3-5-sonnet-20240620-v1:0}  # AWS_* no .env
+# embedding: {provider: openai,          model: text-embedding-3-large, dimensions: 3072}
+# embedding: {provider: google_vertexai, model: text-embedding-004}
+# embedding: {provider: bedrock,         model: amazon.titan-embed-text-v2:0}
